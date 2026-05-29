@@ -1,0 +1,23 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Secrets & local config
+.env
+
+# Database files (persisted via Docker volume, not baked into image)
+*.db
+*.sqlite
+data/
+
+# Each service has its own build context — exclude the other service folders
+frontend/
+backend/
+
+# Version control & IDE
+.git/
+.gitignore
+.DS_Store

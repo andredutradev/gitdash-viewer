@@ -1,0 +1,17 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Secrets & local config
+.env
+
+# Database files (persisted via Docker volume, not baked into image)
+*.db
+*.sqlite
+data/
+
+# Version control & IDE
+.git/

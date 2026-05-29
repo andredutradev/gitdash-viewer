@@ -1,0 +1,61 @@
+services:
+  # ── Redis ──────────────────────────────────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── FastAPI backend ────────────────────────────────────────────────────────
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "8000:8000"        # Exposed for direct access / Swagger UI
+    environment:
+      DATABASE_URL: sqlite:///./data/gitdash.db
+      REDIS_URL: redis://redis:6379
+      GITHUB_TOKEN: ${GITHUB_TOKEN}
+      GITHUB_USERNAME: ${GITHUB_USERNAME}
+      API_KEY: ${API_KEY}
+      ALLOWED_ORIGINS: http://localhost
+    volumes:
+      - db_data:/app/data  # SQLite file persisted across restarts
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+  # ── React + Nginx frontend ─────────────────────────────────────────────────
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        # Empty string → axios uses relative URLs → nginx proxies to backend
+        VITE_API_BASE_URL: ""
+        VITE_API_KEY: ${API_KEY}
+        VITE_REFRESH_INTERVAL_MS: ${VITE_REFRESH_INTERVAL_MS:-180000}
+    restart: unless-stopped
+    ports:
+      - "80:80"            # Main entrypoint for the browser
+    depends_on:
+      backend:
+        condition: service_healthy
+
+# ── Named volumes ──────────────────────────────────────────────────────────
+volumes:
+  db_data:
+  redis_data:
